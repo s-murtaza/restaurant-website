@@ -37,19 +37,41 @@ export default function CheckoutModal() {
     };
   }, [progress]);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
     const customerData = Object.fromEntries(fd.entries());
 
-    const onSuccess = () => {
-      console.log("order submitted");
+    // gather items from cart
+    const items = useCartStore.getState().items;
+
+    const payload = {
+      customer: customerData,
+      items,
+      total: cartTotal,
+    };
+
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        console.error('Order API error', await res.text());
+        alert('Could not submit order. Please try again.');
+        return;
+      }
+
+      console.log('order submitted');
       clearCart();
       close();
       showSubmitted();
-    };
-
-    onSuccess()
+    } catch (err) {
+      console.error('Order submit failed', err);
+      alert('Could not submit order. Please try again.');
+    }
   }
 
   return (
